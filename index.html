@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>남해군 위험지역 지도</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body, html { margin: 0; padding: 0; height: 100%; }
+    #map { height: 100vh; width: 100%; }
+    .popup-weather { display: flex; align-items: center; gap: 5px; }
+    .popup-weather img { width: 30px; height: 30px; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([34.800000, 127.915000], 12);
+
+    // OpenStreetMap 타일
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // 위험지역 데이터 (총 12개)
+    const riskAreas = [
+      { name: "상주 은모래비치 동측", type: "익수 사고 다발", level: "🔴", description: "파도 높음 + 이안류 주의 구간", lat: 34.719781, lon: 127.986045 },
+      { name: "금산 보리암 등산로 절벽 구간", type: "추락 사고 위험", level: "🟡", description: "계단/암릉 경사 심함", lat: 34.751768, lon: 127.983052 },
+      { name: "독일마을 진입로 급경사 도로", type: "교통사고 위험", level: "🟡", description: "차량 미끄럼 + 보행 충돌 위험", lat: 34.795955, lon: 128.045595 },
+      { name: "남해대교 보행로 인근", type: "보행·낙상 사고 위험", level: "🟢", description: "난간 낮음 + 야간 시야 제한", lat: 34.941973, lon: 127.871740 },
+      { name: "미조항 항구 주변", type: "익수 사고 위험", level: "🟡", description: "낚시객 익수 및 파도 주의", lat: 34.716086, lon: 128.044930 },
+      { name: "창선교 인근 해안도로", type: "교통사고 위험", level: "🟡", description: "급커브 + 차량 충돌 주의", lat: 34.83660, lon: 128.00061 },
+      { name: "가천 다랭이 마을 계단길", type: "추락 사고 위험", level: "🟢", description: "계단 및 경사로 낙상 주의", lat: 34.727505, lon: 127.894560 },
+      { name: "장항해수풀장 인근", type: "익수 + 해변 낙상", level: "🟡", description: "해안 산책로 + 야간 조명 부족", lat: 34.801651, lon: 127.835879 },
+      { name: "시내 교차로(남해읍 중심부)", type: "교통사고 다발", level: "🟡", description: "차량+보행자 충돌 주의", lat: 34.838151, lon: 127.894088 },
+      { name: "수협 앞 해안", type: "익수 사고 위험", level: "🟡", description: "낚시 및 해안 산책 시 익수 사고 주의", lat: 34.710100, lon: 128.047366 },
+      { name: "화전리마을 주변", type: "교통사고 위험", level: "🟢", description: "보행자 충돌 위험", lat: 34.89392, lon: 127.83756 },
+      { name: "상주 해수욕장 서측", type: "익수 사고 위험", level: "🔴", description: "조류 강하고 파도 높음, 구명시설 제한", lat: 34.720160, lon: 127.991517 }
+    ];
+
+    const OPENWEATHER_API_KEY = "b8fe0c7659ddd8efb33117438644374b";
+
+    riskAreas.forEach(area => {
+      let color = area.level === "🔴" ? "red" : area.level === "🟡" ? "orange" : "green";
+
+      // 원형 범위
+      L.circle([area.lat, area.lon], { color: color, fillColor: color, fillOpacity: 0.3, radius: 300 }).addTo(map);
+
+      // 경고 아이콘 마커
+      const marker = L.marker([area.lat, area.lon], { title: area.name }).addTo(map);
+
+      // 마커 클릭 시 팝업
+      marker.bindPopup(`<b>${area.name}</b><br>${area.type}<br>${area.description}<br><div id="weather-${area.lat}-${area.lon}" class="popup-weather">날씨 불러오는 중...</div>`);
+
+      marker.on('click', () => {
+        const weatherDiv = document.getElementById(`weather-${area.lat}-${area.lon}`);
+        fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${area.lat}&lon=${area.lon}&units=metric&lang=kr&appid=${OPENWEATHER_API_KEY}`)
+          .then(res => res.json())
+          .then(data => {
+            const iconUrl = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+            weatherDiv.innerHTML = `<img src="${iconUrl}" alt="${data.weather[0].description}">${data.main.temp}°C, ${data.weather[0].description}`;
+          })
+          .catch(err => {
+            weatherDiv.innerHTML = "날씨 정보를 불러올 수 없습니다.";
+            console.error(err);
+          });
+      });
+    });
+  </script>
+</body>
+</html>
